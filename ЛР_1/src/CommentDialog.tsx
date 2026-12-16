@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
-import type { Comment } from './comments'
+import type { Author, Comment } from './comments'
+import { Avatar } from './Avatar'
 import s from './App.module.css'
 
 export type DialogState =
@@ -10,13 +11,14 @@ export type DialogState =
 type Props = {
   dialog: DialogState
   onClose: () => void
-  onSubmit: (body: string, postId: number) => void
+  onSubmit: (body: string, postId: number, author: Author) => void
 }
 
 export function CommentDialog({ dialog, onClose, onSubmit }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const adding = dialog.action === 'add'
   const deleting = dialog.action === 'delete'
+  const [fullName, setFullName] = useState('')
   const [body, setBody] = useState(adding ? '' : dialog.comment.body)
   const [error, setError] = useState(false)
   const postId = adding ? dialog.postId : dialog.comment.postId
@@ -38,7 +40,11 @@ export function CommentDialog({ dialog, onClose, onSubmit }: Props) {
       return
     }
     const data = new FormData(event.currentTarget)
-    onSubmit(body.trim(), Number(data.get('postId') ?? postId))
+    const author = adding ? {
+      fullName: fullName.trim().replace(/\s+/g, ' '),
+      username: String(data.get('username')).trim().replace(/^@/, ''),
+    } : dialog.comment.user
+    onSubmit(body.trim(), Number(data.get('postId') ?? postId), author)
   }
 
   return (
@@ -58,10 +64,25 @@ export function CommentDialog({ dialog, onClose, onSubmit }: Props) {
         ) : (
           <>
             {adding ? (
-              <label>Номер публикации
-                <input name="postId" type="number" min="1" max={Number.MAX_SAFE_INTEGER}
-                  defaultValue={postId || ''} placeholder="Например, 12" required />
-              </label>
+              <>
+                <div className={s.authorFields}>
+                  <Avatar fullName={fullName} />
+                  <label>Имя и фамилия
+                    <input name="fullName" placeholder="Александр Петров" maxLength={60}
+                      required pattern="\s*\p{L}[\p{L}\p{M}\s'’\-]*" title="Введите имя буквами"
+                      value={fullName} onChange={event => setFullName(event.target.value)} />
+                  </label>
+                  <label>Никнейм
+                    <input name="username" placeholder="@alex.petrov" maxLength={32}
+                      required pattern="\s*@?[\p{L}\d_][\p{L}\d_.\-]*\s*"
+                      title="Используйте буквы, цифры, точку, дефис или подчёркивание" />
+                  </label>
+                </div>
+                <label>Номер публикации
+                  <input name="postId" type="number" min="1" max={Number.MAX_SAFE_INTEGER}
+                    defaultValue={postId || ''} placeholder="Например, 12" required />
+                </label>
+              </>
             ) : <p>Публикация № {postId}</p>}
             <label>Текст комментария
               <textarea rows={5} value={body} maxLength={500} placeholder="Напишите комментарий…"

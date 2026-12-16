@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react'
 
-const currentUser = { id: 9, fullName: 'Фёдор', username: 'fedor', avatar: 'moon' }
+export type Author = {
+  fullName: string
+  username: string
+}
 
 export type Comment = {
   id: number
   body: string
   postId: number
-  user: typeof currentUser
+  user: Author & { id: number, avatar?: string }
   likes: number
   liked?: boolean
 }
@@ -59,8 +62,11 @@ export function useComments() {
   // Удаление записей не должно освобождать их идентификаторы
   const nextId = useRef(initialComments[0].id + 1)
 
-  function add(body: string, postId: number) {
-    const comment = { id: nextId.current++, body, postId, user: currentUser, likes: 0 }
+  function add(body: string, postId: number, author: Author) {
+    const id = nextId.current++
+    const user = comments.find(item => item.user.username === author.username &&
+      item.user.fullName === author.fullName)?.user ?? { id, ...author }
+    const comment = { id, body, postId, user, likes: 0 }
     setComments(list => [comment, ...list])
   }
 

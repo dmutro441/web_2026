@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDownWideNarrow, ChevronDown, Layers, Plus } from 'lucide-react'
-import { useComments } from './comments'
+import { useComments, type Author } from './comments'
 import { CommentCard } from './CommentCard'
 import { CommentDialog, type DialogState } from './CommentDialog'
 import s from './App.module.css'
@@ -16,10 +16,10 @@ export default function App() {
   if (sort === 'old') visible.reverse()
   if (sort === 'popular') visible.sort((a, b) => b.likes - a.likes)
 
-  function submit(body: string, postId: number) {
+  function submit(body: string, postId: number, author: Author) {
     if (!dialog) return
     if (dialog.action === 'add') {
-      add(body, postId)
+      add(body, postId, author)
       if (filter) setFilter(postId)
       setSort('new')
     } else if (dialog.action === 'edit') {

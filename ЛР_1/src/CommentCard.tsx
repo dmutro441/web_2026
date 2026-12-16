@@ -1,5 +1,6 @@
 import { FileText, Heart, Pencil, Trash2 } from 'lucide-react'
 import type { Comment } from './comments'
+import { Avatar } from './Avatar'
 import s from './App.module.css'
 
 type Props = {
@@ -15,7 +16,7 @@ export function CommentCard({ comment, onEdit, onDelete, onLike, onFilter }: Pro
 
   return (
     <article className={s.card}>
-      <img className={s.avatar} src={`/avatars/${user.avatar}.jpg`} alt="" />
+      <Avatar fullName={user.fullName} avatar={user.avatar} />
       <div className={s.author}>
         <h2>{user.fullName}</h2>
         <span>@{user.username}</span>
