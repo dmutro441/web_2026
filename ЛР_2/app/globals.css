@@ -209,6 +209,8 @@ main { padding-bottom: 60px }
 .detail { border-top: 2px solid var(--ink); padding: 36px 0 }
 .detail .body { font-size: 21px; margin: 20px 0 }
 .related { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+summary { cursor: pointer; color: var(--muted); font-weight: 550 }
+details .post { margin-top: 16px }
 .post { border-left: 3px solid var(--ink); padding-left: 22px; max-width: 800px }
 .post h2 { font-size: 20px; margin-bottom: 12px }
 .post p { color: var(--muted); line-height: 1.65 }

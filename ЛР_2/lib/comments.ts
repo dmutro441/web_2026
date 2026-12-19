@@ -1,4 +1,4 @@
-export type Author = { id: number, fullName: string, username: string }
+export type Author = { id: number, fullName: string, username: string, avatar?: string }
 export type Comment = {
   id: string
   body: string

@@ -1,7 +1,12 @@
 import 'server-only'
 import { pageSize, type Author, type Comment, type Page, type Query } from './comments'
+import { articles, originals } from './orbita'
+import authorsRu from './ru/authors.json'
+import commentsRu from './ru/comments.json'
 
 type ApiComment = Omit<Comment, 'id'> & { id: number }
+const names: Record<string, string> = authorsRu
+const texts: Record<string, string> = commentsRu
 
 export class ApiError extends Error {
   constructor(public status: number) {
@@ -19,30 +24,47 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return response.json()
 }
 
-function fromApi(item: ApiComment): Comment {
-  return { ...item, id: String(item.id), likes: item.likes ?? 0 }
+function author(user: Author): Author {
+  const known = originals.find(item => item.user.id === user.id)
+  if (known) return known.user
+  const fullName = names[user.fullName] ?? user.fullName
+  return { ...user, fullName }
+}
+
+function fromApi(item: ApiComment, body = texts[item.body] ?? item.body): Comment {
+  return { ...item, id: String(item.id), user: author(item.user), body, likes: item.likes ?? 0 }
 }
 
 export async function getComments(query: Query, skip = 0, refresh = false): Promise<Page> {
   const path = query.postId ? 'comments/post/' + query.postId : 'comments'
   const sortBy = query.sort === 'popular' ? 'likes' : 'id'
   const order = query.sort === 'old' ? 'asc' : 'desc'
-  const url = `${path}?limit=${pageSize}&skip=${skip}&sortBy=${sortBy}&order=${order}`
+  const saved = originals.filter(c => !query.postId || c.postId === query.postId)
+  // В страницу могут попасть до восьми записей из первой работы
+  const start = Math.max(0, skip - saved.length)
+  const end = skip - start + pageSize
+  const limit = query.sort === 'new' ? end - saved.length : end
+  const url = `${path}?limit=${limit}&skip=${start}&sortBy=${sortBy}&order=${order}`
   const data = await request<{ comments: ApiComment[], total: number }>(
     url, refresh ? { cache: 'no-store' } : {},
   )
-  // Смещение зависит только от полученных с сервера записей
-  const offset = skip + data.comments.length
-  const nextSkip = data.comments.length && offset < data.total ? offset : null
-  return { comments: data.comments.map(fromApi), total: data.total, skip, nextSkip }
+  const remote = data.comments.map(item => fromApi(item))
+  const items = query.sort === 'old' ? [...remote, ...saved.reverse()] : [...saved, ...remote]
+  if (query.sort === 'popular') items.sort((a, b) => b.likes - a.likes)
+  const comments = items.slice(skip - start, end)
+  const total = data.total + saved.length
+  const offset = skip + comments.length
+  return { comments, total, skip, nextSkip: comments.length && offset < total ? offset : null }
 }
 
 export async function getComment(id: string) {
   return fromApi(await request<ApiComment>('comments/' + id))
 }
 
-export function getPost(id: number) {
-  return request<{ title: string, body: string }>(`posts/${id}?select=title,body`)
+export async function getPost(id: number) {
+  if (articles[id]) return { ...articles[id], lang: 'ru' }
+  const post = await request<{ title: string, body: string }>(`posts/${id}?select=title,body`)
+  return { ...post, lang: 'en' }
 }
 
 export async function getAuthors(): Promise<Author[]> {
@@ -50,7 +72,7 @@ export async function getAuthors(): Promise<Author[]> {
   const { users } = await request<{ users: User[] }>(
     'users?limit=20&select=firstName,lastName,username',
   )
-  return users.map(({ id, firstName, lastName, username }) => ({
+  return users.map(({ id, firstName, lastName, username }) => author({
     id, fullName: firstName + ' ' + lastName, username,
   }))
 }
@@ -62,7 +84,7 @@ export async function createComment(postId: number, userId: number, body: string
     body: JSON.stringify({ postId, userId, body }),
   })
   // DummyJSON может возвращать один и тот же id при каждом добавлении
-  return { ...fromApi(data), id: 'local-' + crypto.randomUUID() }
+  return { ...fromApi(data, body), id: 'local-' + crypto.randomUUID() }
 }
 
 export function changeComment(id: string, body: string) {
