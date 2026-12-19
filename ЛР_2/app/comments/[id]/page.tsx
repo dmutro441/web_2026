@@ -11,24 +11,18 @@ export const metadata = { title: 'Комментарий' }
 export default async function Details(props: RecordProps) {
   const record = await readRecord(props)
   const post = record.original && await getPost(record.original.postId)
-  const article = post && (
-    <section className="post" lang={post.lang}>
-      <h2>{post.title}</h2>
-      <p>{post.body}</p>
-    </section>
-  )
   return (
     <>
       <Header>Комментарий</Header>
       <main className="wrap">
         <Link className="back" href={href(record.query)}><ArrowLeft size={18} />К ленте</Link>
         <CommentDetails {...record}>
-          {post?.lang === 'en' ? (
-            <details>
-              <summary>Оригинал публикации на английском</summary>
-              {article}
-            </details>
-          ) : article}
+          {post && (
+            <section className="post">
+              <h2>{post.title}</h2>
+              <p>{post.body}</p>
+            </section>
+          )}
         </CommentDetails>
       </main>
     </>

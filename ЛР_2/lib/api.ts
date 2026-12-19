@@ -3,10 +3,12 @@ import { pageSize, type Author, type Comment, type Page, type Query } from './co
 import { articles, originals } from './orbita'
 import authorsRu from './ru/authors.json'
 import commentsRu from './ru/comments.json'
+import postsRu from './ru/posts.json'
 
 type ApiComment = Omit<Comment, 'id'> & { id: number }
 const names: Record<string, string> = authorsRu
 const texts: Record<string, string> = commentsRu
+const posts: Record<string, { title: string, body: string }> = postsRu
 
 export class ApiError extends Error {
   constructor(public status: number) {
@@ -27,11 +29,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 function author(user: Author): Author {
   const known = originals.find(item => item.user.id === user.id)
   if (known) return known.user
-  const fullName = names[user.fullName] ?? user.fullName
+  const fullName = names[user.fullName] ?? `Автор № ${user.id}`
   return { ...user, fullName }
 }
 
-function fromApi(item: ApiComment, body = texts[item.body] ?? item.body): Comment {
+function fromApi(item: ApiComment, body = texts[item.body] ?? 'Перевод комментария пока недоступен.'): Comment {
   return { ...item, id: String(item.id), user: author(item.user), body, likes: item.likes ?? 0 }
 }
 
@@ -62,9 +64,9 @@ export async function getComment(id: string) {
 }
 
 export async function getPost(id: number) {
-  if (articles[id]) return { ...articles[id], lang: 'ru' }
-  const post = await request<{ title: string, body: string }>(`posts/${id}?select=title,body`)
-  return { ...post, lang: 'en' }
+  if (articles[id]) return articles[id]
+  const { body } = await request<{ body: string }>(`posts/${id}?select=body`)
+  return posts[body] ?? { title: `Публикация № ${id}`, body: 'Перевод публикации пока недоступен.' }
 }
 
 export async function getAuthors(): Promise<Author[]> {
