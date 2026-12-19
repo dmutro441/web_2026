@@ -8,10 +8,5 @@ if not exist "node_modules\next\dist\bin\next" (
   pause
   exit /b 1
 )
-echo Orbita - http://127.0.0.1:3000/comments
-if exist ".next\BUILD_ID" (
-  node node_modules\next\dist\bin\next start -H 127.0.0.1 -p 3000
-) else (
-  node node_modules\next\dist\bin\next dev --webpack -H 127.0.0.1 -p 3000
-)
+node launch.mjs
 if errorlevel 1 pause
