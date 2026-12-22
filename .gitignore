@@ -1,2 +1,15 @@
 .pnpm-store/
 Орбита.html
+reference.png
+/Лаба *.md
+/План проекта.md
+*.docx
+*.pdf
+screenshots/
+coverage/
+.env*
+*.zip
+*.rar
+*.7z
+Thumbs.db
+.DS_Store
